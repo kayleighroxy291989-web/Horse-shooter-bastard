@@ -1,0 +1,545 @@
+<!doctype html><html><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#071523"><link rel="manifest" href="manifest.json"><title>Kayleigh's Sharpshooter Bastard</title>
+<style>
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#0a2230;color:#fff3c8;font-family:system-ui;touch-action:none}
+#game{height:100vh;position:relative;background:linear-gradient(#5ebbd5 0 53%,#17627b 53% 64%,#70451f 64%);overflow:hidden}
+header{position:absolute;z-index:10;top:0;left:0;right:0;padding:11px 15px;background:#04131ee8;display:flex;justify-content:space-between;font-weight:1000;font-size:19px}
+#hint{position:absolute;z-index:8;top:13%;left:50%;transform:translateX(-50%);background:#061522dd;padding:9px 14px;border-radius:14px;font-weight:900;text-align:center;max-width:88%}
+#enemy{position:absolute;z-index:3;font-size:82px;transition:transform .12s,opacity .25s}
+#hp{position:absolute;z-index:4;height:15px;background:#251414;border:2px solid #f6df9d;border-radius:10px;overflow:hidden}.hpfill{display:block;height:100%;background:#e9443c;transition:width .15s}
+#player{position:absolute;left:11%;bottom:18%;font-size:88px;z-index:4}#gun{position:absolute;left:24%;bottom:27%;font-size:46px;z-index:7;transform-origin:left center}
+#cross{position:absolute;z-index:20;width:55px;height:55px;border:3px solid white;border-radius:50%;display:none;transform:translate(-50%,-50%);box-shadow:0 0 0 2px #0008}
+#cross:before,#cross:after{content:"";position:absolute;background:white}.cross:before{left:50%;top:0;bottom:0;width:2px}.cross:after{top:50%;left:0;right:0;height:2px}
+#fire{position:absolute;z-index:25;right:6%;bottom:7%;width:95px;height:95px;border-radius:50%;background:#bd3025;color:white;font-weight:1000;font-size:17px;border:4px solid #f6dfa0;box-shadow:0 7px #65180f}
+#restart{position:absolute;z-index:25;left:5%;bottom:7%;padding:13px 18px;background:#f6dfa0;color:#18232a;font-weight:1000;font-size:16px;border:0;border-radius:12px;box-shadow:0 5px #927d54}
+#restart:active,#fire:active{transform:translateY(4px);box-shadow:0 3px #65180f}
+#o{display:none;position:fixed;inset:0;z-index:50;background:#000b;align-items:center;justify-content:center;padding:20px}
+.modal{background:#123b4b;border:2px solid #c08a2d;border-radius:24px;padding:28px;text-align:center;width:min(500px,100%)}
+.modal button{padding:14px 25px;font-weight:1000;border:0;border-radius:12px;background:#f2c34f;margin:4px}
+.boom{position:absolute;pointer-events:none;font-size:52px;z-index:30;animation:boom .5s ease-out forwards}
+.float{position:absolute;pointer-events:none;z-index:31;font-weight:1000;font-size:24px;text-shadow:0 3px #000;animation:float .75s ease-out forwards}
+@keyframes boom{0%{transform:scale(.5);opacity:1}100%{transform:scale(1.8);opacity:0}}
+@keyframes float{0%{transform:translateY(0) scale(.8);opacity:1}100%{transform:translateY(-65px) scale(1.1);opacity:0}}
+@media(max-width:600px){#enemy{font-size:70px}#player{font-size:72px}#gun{font-size:38px}}
+#enemy{width:150px;height:150px}#enemy svg{width:100%;height:100%;filter:drop-shadow(0 5px 2px #0007)}
+#player{width:210px;height:220px}#player svg{width:100%;height:100%;filter:drop-shadow(0 5px 2px #0007)}
+@media(max-width:600px){#enemy{width:120px;height:120px}#player{width:170px;height:185px}}#cross:before{left:50%;top:0;bottom:0;width:2px}#cross:after{top:50%;left:0;right:0;height:2px}
+#gun{display:none}
+#game{background:linear-gradient(#75cbe2 0 48%,#247d95 48% 64%,#5a351d 64%)}
+#game:after{content:"";position:absolute;inset:64% 0 0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 36px,#321c10 37px 40px),linear-gradient(90deg,transparent 0 10%,#0002 10% 11%,transparent 11% 29%,#0002 29% 30%,transparent 30% 56%,#0002 56% 57%,transparent 57% 81%,#0002 81% 82%,transparent 82%);opacity:.3;z-index:2}
+#enemy svg,#player svg{filter:drop-shadow(0 8px 4px #000a) saturate(.86) contrast(1.12)}
+#enemy:before{content:"";position:absolute;inset:-15px;background:radial-gradient(circle,#fff2,transparent 60%);pointer-events:none}
+#enemy.pirate-character{width:180px;height:220px;font-size:0;transform-origin:50% 100%}
+#player.archer-character{width:230px;height:250px;font-size:0}
+.pirate-character svg,.archer-character svg{width:100%;height:100%;filter:drop-shadow(0 6px 3px #0008)}
+@keyframes pirateFall{0%{transform:rotate(0) translateY(0);opacity:1}55%{transform:rotate(18deg) translateY(12px)}100%{transform:rotate(88deg) translateY(55px);opacity:0}}
+#enemy.pirate-fall{animation:pirateFall .7s ease-in forwards}
+.speech{position:absolute;z-index:45;background:#fff;color:#171717;border:3px solid #171717;border-radius:18px;padding:9px 13px;font-weight:1000;font-size:18px;box-shadow:0 4px 0 #0008;animation:speechPop .8s ease-out forwards;pointer-events:none}
+@keyframes speechPop{0%{transform:scale(.4);opacity:0}15%{transform:scale(1.08);opacity:1}75%{opacity:1}100%{transform:translateY(-20px);opacity:0}}
+@media(max-width:600px){#enemy.pirate-character{width:145px;height:178px}#player.archer-character{width:175px;height:190px}.speech{font-size:15px}}
+#enemy.pirate-character{max-width:calc(100vw - 24px);max-height:calc(60vh - 120px)}
+#hp{max-width:calc(100vw - 16px)}
+#stats2{position:absolute;z-index:12;top:58px;left:50%;transform:translateX(-50%);display:flex;gap:7px;flex-wrap:wrap;justify-content:center;width:96%;font-size:13px;font-weight:1000}
+.badge{background:#04131ee8;border:1px solid #f6dfa0;border-radius:10px;padding:5px 8px}
+#wind{position:absolute;z-index:11;left:4%;top:14%;background:#04131ecf;border-radius:10px;padding:6px 9px;font-weight:900}
+.shop{margin-top:14px;padding:12px;border:1px solid #c08a2d;border-radius:14px;background:#082c39}
+.shop button{padding:9px 11px;margin:3px;font-weight:900;border:0;border-radius:9px;background:#f2c34f}
+#shopmsg{min-height:22px;font-weight:900}
+
+/* === REALISM PASS: Pirate Deck === */
+body{
+  background:#07151d;
+  font-family:Georgia, "Times New Roman", serif;
+}
+#game{
+  background:
+    radial-gradient(ellipse at 50% 18%,#dcecf0 0 7%,transparent 25%),
+    linear-gradient(to bottom,#263d4c 0%,#547887 22%,#a8c5ca 46%,#164b60 47%,#0b3445 63%,#392617 64%,#17100c 100%);
+}
+#game:before{
+  content:"";
+  position:absolute;inset:0;z-index:1;pointer-events:none;
+  background:
+    radial-gradient(ellipse at 18% 27%,rgba(255,255,255,.22),transparent 18%),
+    radial-gradient(ellipse at 76% 20%,rgba(255,255,255,.16),transparent 20%),
+    repeating-linear-gradient(171deg,transparent 0 18px,rgba(255,255,255,.045) 19px 20px),
+    linear-gradient(90deg,rgba(0,0,0,.18),transparent 18% 82%,rgba(0,0,0,.22));
+  mix-blend-mode:screen;
+}
+#game:after{
+  content:"";
+  position:absolute;left:0;right:0;bottom:0;height:36%;
+  z-index:2;pointer-events:none;
+  background:
+    repeating-linear-gradient(3deg,transparent 0 34px,rgba(255,224,173,.09) 35px 37px),
+    repeating-linear-gradient(88deg,rgba(0,0,0,.12) 0 2px,transparent 3px 92px),
+    linear-gradient(#65401f,#2a170d);
+  box-shadow:inset 0 12px 25px rgba(0,0,0,.35);
+}
+header,.badge,#wind,#hint{
+  font-family:Georgia,serif;
+  letter-spacing:.03em;
+  text-shadow:0 2px 2px #000;
+  box-shadow:0 5px 18px rgba(0,0,0,.28);
+}
+#enemy.pirate-character,#player.archer-character{
+  filter:drop-shadow(0 14px 8px rgba(0,0,0,.52));
+}
+#enemy.pirate-character svg,#player.archer-character svg{
+  filter:drop-shadow(0 7px 4px rgba(0,0,0,.72)) saturate(.78) contrast(1.22);
+}
+#enemy.pirate-character:after,#player.archer-character:after{
+  content:"";
+  position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(110deg,rgba(255,255,255,.16),transparent 30%,rgba(0,0,0,.18));
+  mix-blend-mode:overlay;border-radius:35%;
+}
+#hp{
+  background:#160d0b;
+  box-shadow:0 3px 10px rgba(0,0,0,.55);
+}
+.hpfill{
+  background:linear-gradient(#e95c50,#8e1611);
+  box-shadow:inset 0 2px 2px rgba(255,255,255,.25);
+}
+#cross{
+  border-color:rgba(255,244,210,.92);
+  box-shadow:0 0 0 2px #000b,0 0 18px rgba(255,255,255,.25);
+}
+#fire{
+  background:linear-gradient(#b74635,#65160f);
+  border-color:#d8b46c;
+  box-shadow:0 7px #35100b,0 0 22px rgba(255,110,50,.15);
+}
+#restart{
+  background:linear-gradient(#f4dfad,#c6a66a);
+  box-shadow:0 5px #735a32;
+}
+.speech{
+  font-family:Georgia,serif;
+  background:#f4ead0;
+  border-color:#33271c;
+  box-shadow:0 5px 14px #0009;
+}
+.modal{
+  background:linear-gradient(145deg,#102a35,#07171e);
+  border-color:#c39a52;
+  box-shadow:0 18px 60px #000c;
+}
+@keyframes oceanShimmer{
+  0%,100%{transform:translateX(-2%);opacity:.45}
+  50%{transform:translateX(2%);opacity:.7}
+}
+#game .ocean-glow{position:absolute;left:0;right:0;top:48%;height:15%;z-index:1;pointer-events:none;
+  background:repeating-linear-gradient(0deg,transparent 0 11px,rgba(177,229,236,.13) 12px 14px);
+  animation:oceanShimmer 7s ease-in-out infinite;
+}
+
+/* Character realism pass */
+#enemy.pirate-character,#player.archer-character{
+  filter:drop-shadow(0 16px 10px rgba(0,0,0,.58));
+}
+#enemy.pirate-character svg,#player.archer-character svg{
+  filter:drop-shadow(0 8px 5px rgba(0,0,0,.78)) saturate(.82) contrast(1.16);
+}
+
+/* Pirate Bastard: natural talking mouth */
+#pirate-mouth .mouth-open{opacity:0}
+#pirate-mouth .mouth-mid{opacity:0}
+#enemy.pirate-speaking #pirate-mouth .mouth-closed{opacity:0}
+#enemy.pirate-speaking #pirate-mouth .mouth-open,
+#enemy.pirate-speaking #pirate-mouth .mouth-mid{
+  opacity:1;
+}
+#enemy.pirate-speaking #pirate-mouth .mouth-mid{
+  animation:pirateMouthMid .22s steps(1,end) infinite;
+}
+#enemy.pirate-speaking #pirate-mouth .mouth-open{
+  animation:pirateMouthOpen .31s steps(1,end) infinite;
+}
+@keyframes pirateMouthMid{
+  0%,49%{opacity:1} 50%,100%{opacity:0}
+}
+@keyframes pirateMouthOpen{
+  0%,64%{opacity:0} 65%,100%{opacity:1}
+}
+</style></head><body><div id="game"><div class="ocean-glow"></div>
+<header><span id="stage"></span><span id="bullets"></span></header><div id="stats2">
+<span class="badge">🔥 COMBO <b id="combo">0</b></span>
+<span class="badge">💰 GOLD <b id="gold2">0</b></span>
+<span class="badge">🏆 BEST <b id="best">0</b></span>
+</div><div id="wind">🌬️ WIND <b id="windv">0</b></div>
+<div id="hint"></div><div id="enemy" class="pirate-character" aria-label="realistic pirate bastard">
+<svg viewBox="0 0 180 220" aria-hidden="true">
+<defs>
+ <radialGradient id="pSkin" cx="38%" cy="25%">
+  <stop offset="0" stop-color="#f1c08a"/><stop offset=".68" stop-color="#bf7749"/><stop offset="1" stop-color="#683b29"/>
+ </radialGradient>
+ <linearGradient id="pCoat" x1="0" y1="0" x2="1" y2="1">
+  <stop stop-color="#151b20"/><stop offset=".5" stop-color="#263746"/><stop offset="1" stop-color="#070b0f"/>
+ </linearGradient>
+ <linearGradient id="pHat" x1="0" y1="0" x2="1" y2="1">
+  <stop stop-color="#2b2a27"/><stop offset=".55" stop-color="#0b0b0b"/><stop offset="1" stop-color="#000"/>
+ </linearGradient>
+ <linearGradient id="pGold" x1="0" y1="0" x2="1" y2="1">
+  <stop stop-color="#f5d06c"/><stop offset=".5" stop-color="#a56d25"/><stop offset="1" stop-color="#4a2b0d"/>
+ </linearGradient>
+</defs>
+<ellipse cx="90" cy="208" rx="59" ry="10" fill="#0009"/>
+
+<!-- unmistakably pirate: tricorn -->
+<path d="M29 57Q39 18 65 18Q90 2 115 18Q141 18 151 57Q125 47 90 49Q55 47 29 57Z"
+      fill="url(#pHat)" stroke="#050505" stroke-width="5"/>
+<path d="M47 42Q90 26 133 42" fill="none" stroke="url(#pGold)" stroke-width="8"/>
+<path d="M78 20Q90 11 102 20" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round"/>
+<circle cx="128" cy="65" r="7" fill="url(#pGold)" stroke="#4d2d10" stroke-width="2"/>
+
+<!-- face -->
+<path d="M44 69Q47 39 90 37Q133 39 136 69L129 126Q117 151 90 154Q63 151 51 126Z"
+      fill="url(#pSkin)" stroke="#24150f" stroke-width="5"/>
+<ellipse cx="45" cy="91" rx="8" ry="13" fill="#b86f48"/>
+<ellipse cx="135" cy="91" rx="8" ry="13" fill="#b86f48"/>
+
+<!-- eye patch -->
+<path d="M50 76Q67 63 83 75L81 98Q65 106 51 95Z" fill="#111" stroke="#050505" stroke-width="3"/>
+<path d="M82 76Q69 59 57 48" stroke="#171717" stroke-width="3" fill="none"/>
+<path d="M98 78Q111 69 124 78" fill="none" stroke="#3a2118" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="111" cy="88" rx="8" ry="5" fill="#eee9dd"/>
+<circle cx="110" cy="88" r="3" fill="#17120f"/>
+
+<!-- nose + scar -->
+<path d="M91 86L85 105Q90 109 97 104" fill="none" stroke="#7d472f" stroke-width="4" stroke-linecap="round"/>
+<path d="M121 92l9 6M119 98l11 4M121 104l8 4" stroke="#6c3827" stroke-width="3" stroke-linecap="round"/>
+
+<!-- beard + moustache -->
+<path d="M55 111Q69 104 82 111Q90 117 98 111Q112 104 125 112L118 139Q90 156 62 139Z" fill="#34271f"/>
+<path d="M61 114Q72 108 83 114M97 114Q108 108 119 114" fill="none" stroke="#151210" stroke-width="7" stroke-linecap="round"/>
+
+<!-- animated mouth -->
+<g id="pirate-mouth">
+ <path class="mouth-mid" d="M75 130Q90 140 105 130Q102 141 90 142Q78 141 75 130Z" fill="#24120e" stroke="#0b0908" stroke-width="3"/>
+ <path class="mouth-closed" d="M76 131Q90 137 104 131" fill="none" stroke="#0b0908" stroke-width="4" stroke-linecap="round"/>
+ <path class="mouth-open" d="M74 128Q90 143 106 128Q103 146 90 147Q77 146 74 128Z" fill="#24120e" stroke="#0b0908" stroke-width="3"/>
+ <path class="mouth-open" d="M79 130Q90 134 101 130L99 135Q90 138 81 135Z" fill="#eee4d4"/>
+</g>
+
+<!-- coat -->
+<path d="M45 137Q90 151 135 137L147 195Q90 214 33 195Z" fill="url(#pCoat)" stroke="#080b0f" stroke-width="6"/>
+<path d="M54 148Q90 160 126 148" fill="none" stroke="url(#pGold)" stroke-width="7"/>
+<path d="M88 151V198M92 151V198" stroke="#0b1015" stroke-width="3"/>
+
+<!-- arms -->
+<path d="M47 145L19 181M133 145L158 178" stroke="#bd754b" stroke-width="15" stroke-linecap="round"/>
+<path d="M19 181l-6 17M158 178l7 18" stroke="#8c5138" stroke-width="7" stroke-linecap="round"/>
+
+<!-- cutlass at his side -->
+<path d="M144 166Q162 150 169 130" fill="none" stroke="#d7d9d6" stroke-width="6" stroke-linecap="round"/>
+<path d="M141 169Q153 174 161 181" fill="none" stroke="#a26b2c" stroke-width="5" stroke-linecap="round"/>
+<path d="M157 181l-7 9" stroke="#3a2412" stroke-width="7" stroke-linecap="round"/>
+
+<!-- boots -->
+<path d="M49 193L38 214M131 193L142 214" stroke="#18222c" stroke-width="18" stroke-linecap="round"/>
+<path d="M30 216h31M119 216h31" stroke="#080b0e" stroke-width="10" stroke-linecap="round"/>
+</svg></div><div id="hp"><i class="hpfill"></i></div>
+<div id="player" class="archer-character" aria-label="realistic sharpshooter bastard">
+<svg viewBox="0 0 230 250" aria-hidden="true">
+<defs>
+ <radialGradient id="sSkin" cx="38%" cy="28%"><stop offset="0" stop-color="#f2c28b"/><stop offset=".7" stop-color="#c98251"/><stop offset="1" stop-color="#70402d"/></radialGradient>
+ <linearGradient id="sCloth" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#405e74"/><stop offset=".5" stop-color="#243c50"/><stop offset="1" stop-color="#101d28"/></linearGradient>
+ <linearGradient id="sHat" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#405d3c"/><stop offset=".6" stop-color="#17291b"/><stop offset="1" stop-color="#09120c"/></linearGradient>
+</defs>
+<ellipse cx="113" cy="238" rx="70" ry="10" fill="#0008"/>
+<!-- hood/hat -->
+<path d="M59 57Q72 17 113 8Q154 17 168 57Q143 45 113 45T59 57Z" fill="url(#sHat)" stroke="#080f0a" stroke-width="5"/>
+<path d="M74 40Q113 22 152 40" fill="none" stroke="#c39b4b" stroke-width="7"/>
+<!-- face -->
+<path d="M69 73Q71 39 113 37Q155 39 157 73L150 123Q139 145 113 147Q87 145 76 123Z" fill="url(#sSkin)" stroke="#24150f" stroke-width="5"/>
+<ellipse cx="69" cy="92" rx="8" ry="12" fill="#b9734d"/><ellipse cx="157" cy="92" rx="8" ry="12" fill="#b9734d"/>
+<!-- brows/eyes -->
+<path d="M80 80Q91 72 103 79M123 79Q135 72 146 80" fill="none" stroke="#382118" stroke-width="6" stroke-linecap="round"/>
+<ellipse cx="92" cy="88" rx="8" ry="5" fill="#eee9dd"/><ellipse cx="135" cy="88" rx="8" ry="5" fill="#eee9dd"/>
+<circle cx="93" cy="88" r="3" fill="#17120f"/><circle cx="134" cy="88" r="3" fill="#17120f"/>
+<path d="M113 88L107 105Q112 109 119 105" fill="none" stroke="#7e482f" stroke-width="4"/>
+<!-- focused mouth -->
+<path d="M98 120Q113 128 128 120" fill="none" stroke="#4c281d" stroke-width="5" stroke-linecap="round"/>
+<!-- shirt/vest -->
+<path d="M61 132Q113 151 165 132L171 216Q113 235 55 216Z" fill="url(#sCloth)" stroke="#101923" stroke-width="6"/>
+<path d="M113 150V221" stroke="#162737" stroke-width="4"/>
+<path d="M73 151Q113 165 153 151" fill="none" stroke="#8f713c" stroke-width="5"/>
+<!-- arms and bow -->
+<path d="M64 150L36 113M158 150L188 112" stroke="#c27b4e" stroke-width="15" stroke-linecap="round"/>
+<path d="M30 106Q78 51 190 113" fill="none" stroke="#4a2819" stroke-width="10"/>
+<path d="M31 106Q78 54 190 113" fill="none" stroke="#d8c49a" stroke-width="3"/>
+<path d="M32 106L25 83M190 113L202 91" stroke="#d8c49a" stroke-width="3"/>
+<!-- arrow -->
+<path d="M35 106L189 113" stroke="#e7d7ad" stroke-width="2"/>
+<!-- trousers/boots -->
+<path d="M62 211L51 242M151 211L162 242" stroke="#26313a" stroke-width="17" stroke-linecap="round"/>
+<path d="M43 244h37M145 244h37" stroke="#11161b" stroke-width="11" stroke-linecap="round"/>
+</svg></div><div id="cross"></div>
+<button id="restart">🔄 RESTART</button><button id="fire">FIRE<br>💥</button></div>
+<div id="o"><div class="modal"><h1 id="title"></h1><p id="text"></p><button id="next"></button><button id="again">🔄 RESTART</button></div></div>
+
+<script>
+
+
+
+
+
+
+const shooterAudio={
+ pewPew:new Audio("shooter_pew_pew.mp3")
+};
+
+
+Object.values(shooterAudio).forEach(a=>{a.preload="auto";a.volume=1;});
+function playShooterAudio(which){
+ try{
+  const a=shooterAudio[which];
+  if(!a)return;
+  a.pause();
+  a.currentTime=0;
+  const p=a.play();
+  if(p&&p.catch)p.catch(()=>{});
+ }catch(e){}
+}
+
+const pirateAudio={
+ hit:new Audio("pirate_hit.mp3"),
+ hey:new Audio("pirate_hey.mp3"),
+ watch:new Audio("pirate_watch_it.mp3")
+};
+Object.values(pirateAudio).forEach(a=>{a.preload="auto";a.volume=1;});
+function playPirateAudio(which){
+ try{
+  const a=pirateAudio[which];if(!a)return;
+  const enemyEl=$("enemy");
+  if(enemyEl)enemyEl.classList.add("pirate-speaking");
+  a.onended=()=>{if(enemyEl)enemyEl.classList.remove("pirate-speaking")};
+  a.currentTime=0;
+  const p=a.play();
+  if(p&&p.catch)p.catch(()=>{if(enemyEl)enemyEl.classList.remove("pirate-speaking")});
+  setTimeout(()=>{if(enemyEl&&!a.paused)enemyEl.classList.add("pirate-speaking")},80);
+ }catch(e){}
+}
+
+const types=[["DECKHAND","🏴‍☠️"],["GUNNER","💀"],["BRUTE","👹"],["BOMBER","💣"],["CAPTAIN GOBLIN","👺"]];
+let save=JSON.parse(localStorage.getItem("pirateSharpshooterSave")||"null"),
+stage=save?.stage||1,gold=save?.gold||0,shots=0,hp=0,maxhp=0,dead=false,
+ax=innerWidth*.78,ay=innerHeight*.45,drag=false,audio=null;
+const $=x=>document.getElementById(x);
+
+function audioStart(){if(audio)return;try{audio=new(window.AudioContext||window.webkitAudioContext)()}catch(e){audio=null}}
+function tone(f,d,type="sine",gain=.06,slide=0){
+ if(!audio)return;let o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;
+ o.type=type;o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(Math.max(30,f+slide),t+d);
+ g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(gain,t+.008);
+ g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+d+.02)
+}
+function noise(d=.1,gain=.04){
+ if(!audio)return;let b=audio.createBuffer(1,audio.sampleRate*d,audio.sampleRate),a=b.getChannelData(0);
+ for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length);
+ let s=audio.createBufferSource(),g=audio.createGain(),t=audio.currentTime;s.buffer=b;
+ g.gain.setValueAtTime(gain,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);s.connect(g).connect(audio.destination);s.start()
+}
+function fireSfx(){tone(220,.08,"triangle",.08,260);noise(.05,.02)}
+function hitSfx(head){tone(head?430:150,.11,"square",.08,head?180:-30);if(head)tone(760,.15,"triangle",.05,-180)}
+function missSfx(){tone(80,.08,"square",.04,-20)}
+function deleteSfx(){tone(90,.3,"sawtooth",.11,500);setTimeout(()=>tone(460,.38,"triangle",.09,400),90);setTimeout(()=>noise(.3,.07),120)}
+function stageSfx(){tone(440,.12,"triangle",.07,100);setTimeout(()=>tone(660,.14,"triangle",.07,140),120);setTimeout(()=>tone(880,.18,"triangle",.08,80),250)}
+
+function bulletsFor(s){return Math.min(8,5+Math.floor((s-1)/3))}
+function healthFor(s){return Math.min(3,1+Math.floor((s-1)/3))}
+function start(){
+ shots=bulletsFor(stage);hp=maxhp=healthFor(stage);dead=false;combo=0;setWind();
+ const enemy=$("enemy");enemy.classList.remove("pirate-fall");enemy.style.animation="none";enemy.offsetHeight;enemy.style.animation="";enemy.style.opacity=1;enemy.style.transform="";
+ placeEnemy();movePirate();startPirateMovement();updateCombo();
+ $("hint").textContent="🎯 AIM AT THE BASTARD — DRAG, THEN FIRE 🖕😎";render()
+}
+function placeEnemy(){
+ const game=$("game"), enemy=$("enemy");
+ enemy.style.position="absolute";
+ enemy.style.right="auto";
+ enemy.style.bottom="auto";
+ const ew=Math.min(enemy.offsetWidth||145, game.clientWidth-24);
+ const eh=enemy.offsetHeight||178;
+ enemy.style.width=ew+"px";
+ enemy.style.maxWidth=(game.clientWidth-24)+"px";
+ const pad=18;
+ // Keep the pirate on the right side, but ALWAYS leave his whole body visible.
+ const x=Math.max(pad, game.clientWidth-ew-pad);
+ const y=Math.max(120, Math.min(game.clientHeight-eh-105, game.clientHeight*0.49-eh/2));
+ enemy.style.left=Math.round(x)+"px";
+ enemy.style.top=Math.round(y)+"px";
+ const hpWidth=Math.min(170, game.clientWidth-40);
+ const hpX=Math.max(8, Math.min(game.clientWidth-hpWidth-8, x+(ew-hpWidth)/2));
+ $("hp").style.position="absolute";
+ $("hp").style.left=Math.round(hpX)+"px";
+ $("hp").style.top=Math.round(Math.min(game.clientHeight-75,y+eh+7))+"px";
+ $("hp").style.width=Math.round(hpWidth)+"px";
+}
+function render(){$("bullets").textContent="🔫 ".repeat(shots);$("hp").firstElementChild.style.width=(hp/maxhp*100)+"%"}
+function aim(x,y){
+ ax=x;ay=y;$("cross").style.left=x+"px";$("cross").style.top=y+"px";$("cross").style.display="block";
+ let a=Math.atan2(y-innerHeight*.72,x-innerWidth*.25)*180/Math.PI;$("gun").style.transform="rotate("+a+"deg)"
+}
+function boom(text,x,y){
+ let q=document.createElement("div");q.className="boom";q.textContent="💥";q.style.left=x+"px";q.style.top=y+"px";$("game").appendChild(q);
+ let f=document.createElement("div");f.className="float";f.textContent=text;f.style.left=(x-35)+"px";f.style.top=(y-25)+"px";$("game").appendChild(f);
+ setTimeout(()=>{q.remove();f.remove()},800)
+}
+function pirateLaugh(){
+ const laughs=["🤣 HAHAHA!","🏴‍☠️ HAHAHA!","😂 HAHAHA, YA MELT!","🤣 HAHAHA! NICE AIM!"];
+ const r=$("enemy").getBoundingClientRect(),s=document.createElement("div");s.className="speech";s.textContent=laughs[Math.floor(Math.random()*laughs.length)];
+ s.style.left=Math.max(8,r.left-10)+"px";s.style.top=Math.max(80,r.top-55)+"px";$("game").appendChild(s);setTimeout(()=>s.remove(),850)
+}
+function pirateOwww(){
+ const r=$("enemy").getBoundingClientRect(),s=document.createElement("div");s.className="speech";s.textContent="😵 OWWW!";
+ s.style.left=Math.max(8,r.left+15)+"px";s.style.top=Math.max(80,r.top-55)+"px";$("game").appendChild(s);setTimeout(()=>s.remove(),1000)
+}
+
+function sayVoice(text, mood="pirate"){
+ try{
+  if(!("speechSynthesis" in window)) return;
+  speechSynthesis.cancel();
+  const u=new SpeechSynthesisUtterance(text);
+  u.lang="en-GB";
+  u.rate=mood==="shooter"?0.98:0.78;
+  u.pitch=mood==="shooter"?0.82:0.72;
+  u.volume=1;
+  const voices=speechSynthesis.getVoices();
+  const v=voices.find(x=>/^en-GB/i.test(x.lang))||voices.find(x=>/^en/i.test(x.lang));
+  if(v)u.voice=v;
+  speechSynthesis.speak(u);
+ }catch(e){}
+}
+
+
+let combo=0,bestCombo=0,goldBank=0,bowLevel=0,critLevel=0,speedLevel=0,wind=0,enemyPhase=0,enemyTimer=null;
+function loadUpgrades(){
+ try{const s=JSON.parse(localStorage.getItem("pirateBastardUpgrades")||"{}");
+  goldBank=s.gold||gold||0;bowLevel=s.bow||0;critLevel=s.crit||0;speedLevel=s.speed||0;bestCombo=s.best||0
+ }catch(e){goldBank=gold||0}
+ $("gold2").textContent=goldBank;$("best").textContent=bestCombo
+}
+function saveUpgrades(){localStorage.setItem("pirateBastardUpgrades",JSON.stringify({gold:goldBank,bow:bowLevel,crit:critLevel,speed:speedLevel,best:bestCombo}))}
+function updateCombo(){ $("combo").textContent=combo;$("best").textContent=bestCombo;$("gold2").textContent=goldBank }
+function setWind(){wind=Math.floor(Math.random()*9)-4;$("windv").textContent=(wind>0?"+":"")+wind}
+function movePirate(){
+ if(dead)return;
+ const e=$("enemy"),g=$("game"),w=e.offsetWidth||145,h=e.offsetHeight||178;
+ const minX=Math.max(12,g.clientWidth*.48),maxX=Math.max(minX, g.clientWidth-w-18);
+ const x=minX+Math.random()*Math.max(0,maxX-minX);
+ const y=Math.max(120,Math.min(g.clientHeight-h-105,g.clientHeight*.35+Math.random()*g.clientHeight*.18));
+ e.style.left=Math.round(x)+"px";e.style.top=Math.round(y)+"px";
+}
+function startPirateMovement(){
+ clearInterval(enemyTimer); enemyTimer=setInterval(()=>{if(stage>=5&&!dead){movePirate();}},Math.max(1800,3200-stage*55))
+}
+function shopBuy(type,cost){
+ if(goldBank<cost){$("shopmsg").textContent="💰 NOT ENOUGH FUCKING GOLD.";return}
+ goldBank-=cost;
+ if(type==="bow")bowLevel++;
+ if(type==="crit")critLevel++;
+ if(type==="speed")speedLevel++;
+ saveUpgrades();updateCombo();$("shopmsg").textContent="😈 UPGRADE FUCKING BOUGHT."
+}
+
+function fireShot(){
+ audioStart();if(audio?.state==="suspended")audio.resume();
+ if(dead||shots<=0)return;
+ shots--;fireSfx();
+ let r=$("enemy").getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height*.48;
+ let drift=wind*2.2,d=Math.hypot((ax+drift)-cx,ay-cy),hit=d<105,head=d<45;
+ render();
+ if(hit){
+  let damage=head?2+bowLevel:1+Math.floor(bowLevel/2);
+  if(critLevel&&Math.random()<.12*critLevel){damage*=2;boom("💥 CRITICAL!",cx,cy)}
+  hp=Math.max(0,hp-damage);hitSfx(head);
+  // Pirate reacts first. Shooter speaks only after the pirate clip has finished.
+  playPirateAudio("hit");
+  combo++;bestCombo=Math.max(bestCombo,combo);
+  goldBank+=head?8:4;saveUpgrades();updateCombo();
+  boom(head?"HEADSHOT! -"+damage:"HIT! -"+damage,cx,cy);
+  $("hint").textContent=head?"💥 FUCKING HEADSHOT!":"🎯 FUCKING HIT!";
+  $("enemy").style.transform="translateX(-12px) rotate(-5deg)";
+  setTimeout(()=>$("enemy").style.transform="",120);
+  const pirateDelay=head?900:850;
+  if(hp<=0){
+    // Death sequence: pirate reaction -> fall -> shooter deletion line.
+    setTimeout(()=>{try{$("enemy").classList.add("pirate-fall")}catch(e){}},pirateDelay);
+    setTimeout(()=>playShooterAudio("deleted"),pirateDelay+750);
+    dead=true;
+    gold+=50*stage;
+    localStorage.setItem("pirateSharpshooterSave",JSON.stringify({stage:stage+1,gold}));
+    $("hint").textContent="🏴‍☠️ PIRATE FUCKING DELETED";
+    setTimeout(()=>{
+      $("title").textContent="🏴‍☠️ PIRATE FUCKING DELETED";
+      $("text").textContent="Stage "+stage+" destroyed. +"+50*stage+" gold. Stage "+(stage+1)+" unlocked.";
+      $("next").textContent="NEXT STAGE 😈";$("o").style.display="flex"
+    },pirateDelay+850);
+    return;
+  }
+  setTimeout(()=>{
+    playShooterAudio("pewPew");
+  },pirateDelay);
+ }else{
+  combo=0;updateCombo();playPirateAudio("miss");missSfx();
+  const insults=["💨 YOU FUCKING MISSED, YA TURNIP!","💨 YA FUCKING MELT!","💨 YA FUCKING IDIOT!","💨 YA FUCKING POTATO!","💨 NICE SHOT, YA FUCKING WALNUT!","💨 NOT EVEN CLOSE, YA BELLEND!","💨 WHAT THE ACTUAL FUCK?!","💨 DID YOU AIM WITH YOUR FUCKING ELBOW?","💨 THAT ARROW JUST FUCKING GAVE UP!","💨 YOU COULDN'T HIT A BARN DOOR, YA TURNIP!"];
+  $("hint").textContent=insults[Math.floor(Math.random()*insults.length)];pirateLaugh()
+ }
+ if(shots===0&&hp>0)lose()
+}
+function win(){
+ dead=true;
+ $("enemy").classList.add("pirate-fall");
+ setTimeout(()=>{$("enemy").style.opacity=0},650);
+ gold+=50*stage;
+ localStorage.setItem("pirateSharpshooterSave",JSON.stringify({stage:stage+1,gold}));
+ $("hint").textContent="🏴‍☠️ PIRATE FUCKING DELETED";
+ setTimeout(()=>{
+  $("title").textContent="🏴‍☠️ PIRATE FUCKING DELETED";
+  $("text").textContent="Stage "+stage+" destroyed. +"+50*stage+" gold. Stage "+(stage+1)+" unlocked.";
+  $("next").textContent="NEXT STAGE 😈";$("o").style.display="flex"
+ },700)
+}
+function lose(){
+ dead=true;$("title").textContent="☠️ DEFEAT";
+ $("text").textContent="Out of bullets. Your progress is safe — have another fucking go.";
+ $("next").textContent="TRY AGAIN 🔫";$("o").style.display="flex"
+}
+function restart(){
+ stage=1;gold=0;localStorage.setItem("pirateSharpshooterSave",JSON.stringify({stage:1,gold:0}));
+ $("o").style.display="none";start();$("hint").textContent="🔄 FUCKING RESTARTED — STAGE 1"
+}
+addEventListener("pointerdown",e=>{
+ audioStart();if(audio?.state==="suspended")audio.resume();
+ if(e.target.id==="fire"){fireShot();return}
+ if(e.target.id==="restart"||e.target.id==="again"||e.target.id==="next")return;
+ drag=true;aim(e.clientX,e.clientY)
+});
+addEventListener("pointermove",e=>{if(drag)aim(e.clientX,e.clientY)});
+addEventListener("pointerup",()=>drag=false);
+$("next").onclick=()=>{
+ if($("next").textContent.startsWith("NEXT")){
+  stage++;localStorage.setItem("pirateSharpshooterSave",JSON.stringify({stage,gold}));
+  $("o").style.display="none";stageSfx();start()
+ }else{$("o").style.display="none";start()}
+};
+$("again").onclick=restart;$("restart").onclick=restart;start();
+</script><script>
+if("serviceWorker" in navigator){
+  window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(()=>{}));
+}
+</script><script>
+window.addEventListener("resize",()=>setTimeout(placeEnemy,30));
+</script>
+document.addEventListener("DOMContentLoaded",()=>{
+ loadUpgrades();
+ $("bowUp")?.addEventListener("click",()=>shopBuy("bow",50));
+ $("critUp")?.addEventListener("click",()=>shopBuy("crit",75));
+ $("speedUp")?.addEventListener("click",()=>shopBuy("speed",100));
+ updateCombo();
+});
+</body></html>
